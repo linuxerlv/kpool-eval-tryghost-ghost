@@ -60,5 +60,30 @@ describe('slugify()', function () {
     it('removes leading/trailing "-" and collapses "-" groups', function () {
       expect(slugify(' \ttest    one  two! \t')).toBe('test-one-two');
     });
+
+    it('collapses "-" runs rather than removing them', function () {
+      expect(slugify('Setup - Linux')).toBe('setup-linux');
+      expect(slugify('a--b')).toBe('a-b');
+      expect(slugify('a - b')).toBe('a-b');
+    });
+
+    it('trims edges but keeps a single interior "-"', function () {
+      expect(slugify('--a--b--')).toBe('a-b');
+    });
+
+    it('returns empty string for empty/whitespace input', function () {
+      expect(slugify('')).toBe('');
+      expect(slugify('  ')).toBe('');
+    });
+  });
+
+  describe('<4.x legacy output', function () {
+    it('keeps mobiledoc dash collapsing', function () {
+      expect(slugify('a--b', { ghostVersion: '3.0', type: 'mobiledoc' })).toBe('a-b');
+    });
+
+    it('keeps markdown whitespace stripping', function () {
+      expect(slugify('A B', { ghostVersion: '3.0', type: 'markdown' })).toBe('ab');
+    });
   });
 });
