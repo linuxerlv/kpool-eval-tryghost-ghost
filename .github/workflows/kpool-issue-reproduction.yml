@@ -1,0 +1,35 @@
+name: Independent issue reproduction
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.21.0'
+      - name: Install locked verification runtime
+        run: npm ci --prefix .kpool-replay/harness --ignore-scripts --no-fund --no-audit
+      - name: Confirm baseline fails the independent behavior checks
+        shell: bash
+        run: |
+          result=0
+          python3 .kpool-replay/grade.py --case ghost --ref 36d0975fcd79f1dda2b21e8d350b8bf40c6045ed --repo . --out baseline || result=$?
+          test "$result" -eq 1
+      - name: Check candidate behavior
+        run: python3 .kpool-replay/grade.py --case ghost --ref 3a56398742e5485a148b0e134bce6aa4e489000f --repo . --out candidate
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: independent-results-ghost
+          path: |
+            baseline/grade.json
+            baseline/stdout.log
+            baseline/stderr.log
+            candidate/grade.json
+            candidate/stdout.log
+            candidate/stderr.log
